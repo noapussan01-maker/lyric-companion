@@ -1,0 +1,796 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#11131b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Lyric Companion</title>
+
+<style>
+:root {
+  color-scheme: dark;
+  --background: #11131b;
+  --panel: #20232f;
+  --accent: #b6a5ff;
+  --muted: #9295a5;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: radial-gradient(
+    ellipse at top, #29243c, var(--background) 65%
+  );
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Hiragino Sans", sans-serif;
+}
+main {
+  max-width: 600px;
+  margin: auto;
+  padding: calc(18px + env(safe-area-inset-top))
+    18px calc(24px + env(safe-area-inset-bottom));
+}
+h1 {
+  font-size: 25px;
+  margin: 0;
+  letter-spacing: -1px;
+}
+.subtitle, .muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+details {
+  margin: 20px 0;
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 16px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+input, textarea, button {
+  font: inherit;
+}
+input[type="search"], textarea {
+  width: 100%;
+  background: #151720;
+  color: white;
+  border: 1px solid #383b49;
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 16px;
+  margin-top: 10px;
+}
+button {
+  border: 0;
+  border-radius: 12px;
+  background: #303342;
+  color: white;
+  padding: 12px;
+  cursor: pointer;
+  min-height: 44px;
+}
+button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+.primary {
+  background: var(--accent);
+  color: #181525;
+  font-weight: 700;
+}
+.full {
+  width: 100%;
+  margin-top: 12px;
+}
+#results {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  max-height: 350px;
+  overflow-y: auto;
+}
+.result {
+  width: 100%;
+  text-align: left;
+}
+.result small {
+  display: block;
+  color: #b6b8c7;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+#status {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.track {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 22px;
+}
+.art {
+  width: 66px;
+  height: 66px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg,#63538b,#292637);
+  border-radius: 14px;
+  font-size: 35px;
+}
+#trackName {
+  font-size: 21px;
+  font-weight: 750;
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+#artistName {
+  color: #b9b9ca;
+  font-size: 15px;
+}
+#mode {
+  color: var(--accent);
+  font-size: 12px;
+  margin-top: 5px;
+}
+#lyrics {
+  position: relative;
+  height: clamp(200px, 44vh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 30px 5px;
+  margin: 15px 0;
+  scrollbar-width: thin;
+}
+.line {
+  display: block;
+  padding: 0;
+  background: transparent;
+  color: #858797;
+  font-size: clamp(24px, 6vw, 32px);
+  line-height: 1.45;
+  font-weight: 700;
+  text-align: left;
+  margin: 0 0 23px;
+  width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  transition: color .2s;
+}
+.line.active {
+  color: #fff;
+}
+.line.past {
+  color: #6c6e7e;
+}
+.line.plain {
+  font-size: 23px;
+  color: #eee;
+  font-weight: 500;
+}
+#position {
+  width: 100%;
+  accent-color: var(--accent);
+  margin: 8px 0;
+}
+.time {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #b0b2c0;
+  font-variant-numeric: tabular-nums;
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+footer {
+  color: #999bab;
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 18px;
+}
+a {
+  color: var(--accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+
+<body>
+<main>
+  <header>
+    <h1>♫ Lyric Companion</h1>
+    <div class="subtitle">Personal Lyrics for Qobuz</div>
+  </header>
+
+  <details id="searchPanel" open>
+    <summary>楽曲を検索する</summary>
+
+    <form id="searchForm">
+      <input id="query" type="search"
+        placeholder="曲名または検索キーワード"
+        aria-label="曲名">
+      <input id="artist" type="search"
+        placeholder="アーティスト名（任意）"
+        aria-label="アーティスト名">
+      <button id="searchButton"
+        class="primary full" type="submit">
+        歌詞を検索
+      </button>
+    </form>
+
+    <div id="results"></div>
+    <button id="demoButton" class="full">
+      サンプルで動作確認
+    </button>
+  </details>
+
+  <p id="status" role="status">
+    曲名とアーティスト名を入力してください。
+  </p>
+
+  <section class="track">
+    <div class="art" aria-hidden="true">♫</div>
+    <div>
+      <h2 id="trackName">曲を選択してください</h2>
+      <div id="artistName">Lyric Companion</div>
+      <div id="mode">待機中</div>
+    </div>
+  </section>
+
+  <section id="lyrics" aria-label="歌詞">
+    <p class="line plain">
+      あなたの好きな音楽を、歌詞とともに。
+    </p>
+  </section>
+
+  <input id="position" type="range"
+    min="0" max="100" value="0" step="0.1"
+    aria-label="歌詞タイマーの再生位置" disabled>
+
+  <div class="time">
+    <span id="elapsed">0:00</span>
+    <span id="duration">0:00</span>
+  </div>
+
+  <div class="controls">
+    <button data-shift="-5" disabled>−5秒</button>
+    <button data-shift="-1" disabled>−1秒</button>
+    <button data-shift="1" disabled>+1秒</button>
+    <button data-shift="5" disabled>+5秒</button>
+  </div>
+
+  <div class="actions">
+    <button id="play" class="primary" disabled>
+      ▶ 同期開始
+    </button>
+    <button id="reset" disabled>
+      最初に戻る
+    </button>
+  </div>
+
+  <details>
+    <summary>手持ちのLRC・歌詞を使用</summary>
+    <textarea id="customLyrics" rows="5"
+      placeholder="タイムスタンプ付きLRC、または利用可能な歌詞を貼り付け"></textarea>
+    <button id="loadCustom" class="full">
+      貼り付けた歌詞を表示
+    </button>
+  </details>
+
+  <footer>
+    歌詞提供：
+    <a href="https://lrclib.net/"
+      target="_blank" rel="noopener">LRCLIB</a><br>
+    Qobuz非公式・歌詞表示専用アプリです。<br>
+    タイマーはQobuzの実際の再生位置とは独立しています。
+  </footer>
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const state = {
+  lines: [],
+  duration: 0,
+  anchor: 0,
+  startedAt: 0,
+  running: false,
+  active: -1,
+  nodes: []
+};
+
+let searchController = null;
+let searchGeneration = 0;
+
+function status(message) {
+  $("status").textContent = message;
+}
+
+function formatTime(seconds) {
+  const n = Math.max(0, Math.floor(seconds || 0));
+  return Math.floor(n / 60) + ":" +
+    String(n % 60).padStart(2, "0");
+}
+
+/* LRCのタイムスタンプを解析 */
+function parseLRC(text) {
+  const output = [];
+
+  const offsetMatch = String(text).match(
+    /\[offset:([+-]?\d+)\]/i
+  );
+  const offset = offsetMatch
+    ? Number(offsetMatch[1]) / 1000
+    : 0;
+
+  for (const line of String(text).split(/\r?\n/)) {
+    const timestamps = [...line.matchAll(
+      /\[(\d+):(\d{1,2})(?:[.:](\d{1,3}))?\]/g
+    )];
+
+    const words = line.replace(
+      /\[\d+:\d{1,2}(?:[.:]\d{1,3})?\]/g, ""
+    ).trim();
+
+    for (const match of timestamps) {
+      const fraction = match[3]
+        ? Number("0." + match[3])
+        : 0;
+
+      const seconds = Math.max(0,
+        Number(match[1]) * 60 +
+        Number(match[2]) + fraction - offset
+      );
+
+      output.push({
+        time: seconds,
+        text: words
+      });
+    }
+  }
+
+  return output.sort((a, b) => a.time - b.time);
+}
+
+/* 現在の歌詞タイマー */
+function currentTime() {
+  const elapsed = state.running
+    ? (Date.now() - state.startedAt) / 1000
+    : 0;
+
+  return Math.min(state.duration,
+    Math.max(0, state.anchor + elapsed));
+}
+
+function pauseTimer() {
+  state.anchor = currentTime();
+  state.running = false;
+}
+
+function enableControls(enabled) {
+  $("position").disabled = !enabled;
+  $("play").disabled = !enabled;
+  $("reset").disabled = !enabled;
+
+  document.querySelectorAll("[data-shift]")
+    .forEach(button => {
+      button.disabled = !enabled;
+    });
+}
+
+/* 歌詞行とタイマーの表示更新 */
+function render(forceScroll = false) {
+  const time = currentTime();
+
+  if (state.running && time >= state.duration) {
+    state.anchor = state.duration;
+    state.running = false;
+  }
+
+  $("position").value = time;
+  $("elapsed").textContent = formatTime(time);
+  $("duration").textContent =
+    formatTime(state.duration);
+
+  $("play").textContent = state.running
+    ? "Ⅱ 同期停止"
+    : "▶ 同期開始";
+
+  let active = -1;
+
+  for (let i = 0; i < state.lines.length; i++) {
+    if (state.lines[i].time <= time) {
+      active = i;
+    } else {
+      break;
+    }
+  }
+
+  if (active !== state.active || forceScroll) {
+    state.active = active;
+
+    state.nodes.forEach((node, index) => {
+      node.classList.toggle(
+        "active", index === active
+      );
+      node.classList.toggle(
+        "past", index < active
+      );
+
+      if (index === active) {
+        node.setAttribute("aria-current", "true");
+      } else {
+        node.removeAttribute("aria-current");
+      }
+    });
+
+    const node = state.nodes[active];
+
+    if (node) {
+      const panel = $("lyrics");
+
+      const top = panel.scrollTop +
+        node.getBoundingClientRect().top -
+        panel.getBoundingClientRect().top -
+        panel.clientHeight / 3;
+
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+      ).matches;
+
+      panel.scrollTo({
+        top: Math.max(0, top),
+        behavior: reduced || forceScroll
+          ? "auto" : "smooth"
+      });
+    }
+  }
+}
+
+function seek(seconds) {
+  state.anchor = Math.min(
+    state.duration, Math.max(0, seconds)
+  );
+  state.startedAt = Date.now();
+  render(true);
+}
+
+/* 選択された楽曲を表示 */
+function showTrack(track) {
+  pauseTimer();
+
+  state.anchor = 0;
+  state.active = -1;
+  state.nodes = [];
+  state.lines = parseLRC(track.syncedLyrics || "");
+  state.duration = 0;
+
+  $("trackName").textContent =
+    track.trackName || track.name || "タイトルなし";
+
+  $("artistName").textContent =
+    track.artistName || "アーティスト不明";
+
+  $("lyrics").replaceChildren();
+  $("lyrics").scrollTop = 0;
+  $("searchPanel").open = false;
+
+  const timed = state.lines.length > 0;
+
+  if (timed) {
+    const last = state.lines[
+      state.lines.length - 1
+    ].time;
+
+    state.duration = Math.max(
+      Number(track.duration) || last + 12,
+      last + 1
+    );
+
+    state.lines.forEach(line => {
+      const node = document.createElement("button");
+
+      node.type = "button";
+      node.className = "line";
+      node.textContent = line.text || "♪";
+
+      node.addEventListener("click", () => {
+        seek(line.time);
+      });
+
+      $("lyrics").append(node);
+      state.nodes.push(node);
+    });
+
+    $("mode").textContent = "手動同期モード";
+
+    status(
+      "同期歌詞を取得しました。" +
+      "Qobuzの再生位置にタイマーを合わせてください。"
+    );
+
+  } else {
+    const node = document.createElement("p");
+    node.className = "line plain";
+
+    node.textContent = track.instrumental
+      ? "インストゥルメンタル楽曲です。"
+      : track.plainLyrics || "歌詞が見つかりません。";
+
+    $("lyrics").append(node);
+
+    $("mode").textContent = "通常歌詞モード";
+
+    status("この楽曲には利用できる同期歌詞がありません。");
+  }
+
+  $("position").max = state.duration || 100;
+  enableControls(timed);
+  render(true);
+}
+
+/* LRCLIBから実際の歌詞を取得 */
+async function searchLyrics() {
+  const title = $("query").value.trim();
+  const artist = $("artist").value.trim();
+
+  if (!title && !artist) {
+    status("曲名またはアーティスト名を入力してください。");
+    return;
+  }
+
+  if (searchController) {
+    searchController.abort();
+  }
+
+  const controller = new AbortController();
+  searchController = controller;
+
+  const generation = ++searchGeneration;
+  const timeout = setTimeout(
+    () => controller.abort(), 15000
+  );
+
+  $("results").replaceChildren();
+  $("searchButton").disabled = true;
+
+  status("歌詞データベースを検索しています…");
+
+  const params = new URLSearchParams();
+
+  if (title && artist) {
+    params.set("track_name", title);
+    params.set("artist_name", artist);
+  } else {
+    params.set("q", title || artist);
+  }
+
+  try {
+    const response = await fetch(
+      "https://lrclib.net/api/search?" +
+      params.toString(),
+      { signal: controller.signal }
+    );
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        throw new Error(
+          "利用制限に達しました。少し時間を置いてください。"
+        );
+      }
+      throw new Error("HTTP " + response.status);
+    }
+
+    const tracks = await response.json();
+
+    if (generation !== searchGeneration) return;
+
+    if (!Array.isArray(tracks)) {
+      throw new Error("検索結果の形式が不正です。");
+    }
+
+    if (!tracks.length) {
+      status(
+        "見つかりませんでした。" +
+        "曲名の表記を変えて検索してください。"
+      );
+      return;
+    }
+
+    tracks.slice(0, 30).forEach(track => {
+      const button = document.createElement("button");
+
+      button.type = "button";
+      button.className = "result";
+
+      button.textContent =
+        track.trackName || track.name || "タイトルなし";
+
+      const info = document.createElement("small");
+
+      info.textContent = [
+        track.artistName || "",
+        track.albumName || "",
+        formatTime(track.duration),
+        track.syncedLyrics ? "同期歌詞あり" :
+          track.instrumental ? "インスト" : "通常歌詞"
+      ].filter(Boolean).join(" ・ ");
+
+      button.append(info);
+
+      button.addEventListener("click", () => {
+        showTrack(track);
+      });
+
+      $("results").append(button);
+    });
+
+    status(
+      tracks.length + "件の候補が見つかりました。" +
+      "再生中の楽曲と一致するものを選択してください。"
+    );
+
+  } catch (error) {
+    if (generation !== searchGeneration) return;
+
+    status(
+      error.name === "AbortError"
+        ? "検索がタイムアウトしました。再度お試しください。"
+        : "歌詞取得エラー：" + error.message
+    );
+  } finally {
+    clearTimeout(timeout);
+
+    if (generation === searchGeneration) {
+      $("searchButton").disabled = false;
+    }
+  }
+}
+
+$("searchForm").addEventListener("submit", event => {
+  event.preventDefault();
+  searchLyrics();
+});
+
+/* 音楽ではなく歌詞タイマーだけを操作 */
+$("play").addEventListener("click", () => {
+  if (!state.lines.length) return;
+
+  if (state.running) {
+    pauseTimer();
+  } else {
+    if (state.anchor >= state.duration) {
+      state.anchor = 0;
+    }
+    state.startedAt = Date.now();
+    state.running = true;
+  }
+
+  render();
+});
+
+$("reset").addEventListener("click", () => {
+  pauseTimer();
+  seek(0);
+});
+
+$("position").addEventListener("input", event => {
+  seek(Number(event.target.value));
+});
+
+document.querySelectorAll("[data-shift]")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      seek(
+        currentTime() +
+        Number(button.dataset.shift)
+      );
+    });
+  });
+
+/* 利用者が用意したLRCにも対応 */
+$("loadCustom").addEventListener("click", () => {
+  const text = $("customLyrics").value.trim();
+
+  if (!text) {
+    status("歌詞を貼り付けてください。");
+    return;
+  }
+
+  showTrack({
+    trackName: "カスタム歌詞",
+    artistName: "ローカル入力",
+    plainLyrics: text,
+    syncedLyrics: text
+  });
+});
+
+/* オリジナルのテスト用歌詞 */
+$("demoButton").addEventListener("click", () => {
+  showTrack({
+    trackName: "Beyond the Night",
+    artistName: "Sample Artist",
+    duration: 30,
+    syncedLyrics: [
+      "[00:00.00]静かな夜を越えて",
+      "[00:05.00]遠くの光を見つめて",
+      "[00:10.00]新しい世界へ歩き出す",
+      "[00:15.00]この瞬間を忘れずに",
+      "[00:20.00]明日へと続く道を",
+      "[00:25.00]♪"
+    ].join("\n")
+  });
+
+  status("テスト用の架空の歌詞です。");
+});
+
+/* 画面表示中だけ更新 */
+setInterval(() => {
+  if (!document.hidden && state.running) {
+    render();
+  }
+}, 200);
+
+document.addEventListener(
+  "visibilitychange", () => {
+    if (!document.hidden) {
+      render(true);
+
+      if (state.running) {
+        status(
+          "画面に復帰しました。" +
+          "必要に応じて同期位置を補正してください。"
+        );
+      }
+    }
+  }
+);
+
+/* PWA用Service Worker */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./sw.js")
+      .catch(error => {
+        console.warn(
+          "Service Worker registration failed",
+          error
+        );
+      });
+  });
+}
+</script>
+</body>
+</html>
