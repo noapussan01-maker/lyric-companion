@@ -1,0 +1,22 @@
+
+{
+  "id": "./",
+  "name": "Lyric Companion",
+  "short_name": "Lyrics",
+  "description": "Qobuz用の個人向け歌詞表示アプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#11131b",
+  "theme_color": "#11131b",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
